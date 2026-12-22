@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated"
@@ -29,20 +30,21 @@ model Company {
 }
 
 model Outlet {
-  id        String  @id
-  companyId String
-  name      String
-  company   Company @relation(fields: [companyId], references: [id])
-  prices    Price[]
-  orders    Order[]
+  id           String         @id
+  companyId    String
+  name         String
+  company      Company        @relation(fields: [companyId], references: [id])
+  prices       Price[]
+  orders       Order[]
+  tableSessions TableSession[]
 }
 
 model MenuItem {
-  id        String  @id
+  id      String  @id
   companyId String
-  name      String
-  active    Boolean @default(true)
-  prices    Price[]
+  name    String
+  active  Boolean @default(true)
+  prices  Price[]
 }
 
 // Price per outlet in paise, GST included
@@ -56,16 +58,31 @@ model Price {
   @@id([outletId, itemId])
 }
 
+model TableSession {
+  id          String   @id @default(cuid())
+  outletId    String
+  tableNo     Int
+  openedAt    DateTime @default(now())
+  closedAt    DateTime?
+  paymentMode String?
+  outlet      Outlet   @relation(fields: [outletId], references: [id])
+  orders      Order[]
+
+  @@index([outletId, tableNo, closedAt])
+}
+
 model Order {
   id         String      @id @default(cuid())
   outletId   String
   source     OrderSource
   status     OrderStatus @default(PLACED)
   tableNo    Int?
+  sessionId  String?
   totalPaise Int
   createdAt  DateTime    @default(now())
   readyAt    DateTime?
   outlet     Outlet      @relation(fields: [outletId], references: [id])
+  session    TableSession? @relation(fields: [sessionId], references: [id])
   lines      OrderLine[]
 }
 
